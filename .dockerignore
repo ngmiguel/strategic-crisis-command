@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.husky
+dist
+coverage
+apps/api/dist
+apps/api/coverage
+apps/api/node_modules
+**/.DS_Store
+**/*.log
+terminals
+agent-transcripts
