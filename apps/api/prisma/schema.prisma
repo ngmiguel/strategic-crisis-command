@@ -1,0 +1,437 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Identity ───────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  COMMANDER
+  OPERATOR
+  OBSERVER
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String         @map("password_hash")
+  firstName     String         @map("first_name")
+  lastName      String         @map("last_name")
+  role          UserRole       @default(OPERATOR)
+  isActive      Boolean        @default(true) @map("is_active")
+  refreshTokens RefreshToken[]
+  crises        Crisis[]       @relation("CrisisCommander")
+  decisions     Decision[]
+  journalEntries JournalEntry[]
+  simulations   Simulation[]
+  replays       Replay[]
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ─── Crisis Management ──────────────────────────────────────
+
+enum CrisisStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  RESOLVED
+  ARCHIVED
+}
+
+enum CrisisSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Crisis {
+  id          String         @id @default(uuid())
+  title       String
+  description String
+  status      CrisisStatus   @default(DRAFT)
+  severity    CrisisSeverity @default(MEDIUM)
+  commanderId String         @map("commander_id")
+  commander   User           @relation("CrisisCommander", fields: [commanderId], references: [id])
+  startedAt   DateTime?      @map("started_at")
+  resolvedAt  DateTime?      @map("resolved_at")
+  incidents   Incident[]
+  events      CrisisEvent[]
+  objectives  Objective[]
+  simulations Simulation[]
+  scores      Score[]
+  journalEntries JournalEntry[]
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  @@index([commanderId])
+  @@index([status])
+  @@map("crises")
+}
+
+// ─── Incidents ──────────────────────────────────────────────
+
+enum IncidentType {
+  MAJOR_OUTAGE
+  CYBER_ATTACK
+  STRIKE
+  NATURAL_DISASTER
+  LOGISTICS_FAILURE
+  SECURITY_BREACH
+  INFRASTRUCTURE_FAILURE
+}
+
+enum IncidentStatus {
+  REPORTED
+  ACKNOWLEDGED
+  IN_PROGRESS
+  CONTAINED
+  RESOLVED
+  CLOSED
+}
+
+model Incident {
+  id          String         @id @default(uuid())
+  crisisId    String         @map("crisis_id")
+  crisis      Crisis         @relation(fields: [crisisId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  type        IncidentType
+  status      IncidentStatus @default(REPORTED)
+  severity    CrisisSeverity @default(MEDIUM)
+  latitude    Float
+  longitude   Float
+  impactScore Float          @default(0) @map("impact_score")
+  decisions   Decision[]
+  events      CrisisEvent[]
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  @@index([crisisId])
+  @@index([status])
+  @@index([type])
+  @@map("incidents")
+}
+
+// ─── Events ─────────────────────────────────────────────────
+
+enum EventType {
+  SYSTEM_ALERT
+  RANDOM_EVENT
+  DECISION_OUTCOME
+  RESOURCE_CHANGE
+  TEAM_DEPLOYMENT
+  OBJECTIVE_UPDATE
+  SIMULATION_TICK
+  ESCALATION
+}
+
+model CrisisEvent {
+  id          String    @id @default(uuid())
+  crisisId    String    @map("crisis_id")
+  crisis      Crisis    @relation(fields: [crisisId], references: [id], onDelete: Cascade)
+  incidentId  String?   @map("incident_id")
+  incident    Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  type        EventType
+  title       String
+  description String
+  payload     Json      @default("{}")
+  probability Float?
+  occurredAt  DateTime  @default(now()) @map("occurred_at")
+
+  @@index([crisisId])
+  @@index([incidentId])
+  @@index([type])
+  @@index([occurredAt])
+  @@map("crisis_events")
+}
+
+// ─── Resources ──────────────────────────────────────────────
+
+enum ResourceType {
+  PERSONNEL
+  EQUIPMENT
+  VEHICLE
+  MEDICAL
+  FINANCIAL
+  TECHNOLOGY
+  SUPPLY
+}
+
+enum ResourceStatus {
+  AVAILABLE
+  ALLOCATED
+  DEPLETED
+  MAINTENANCE
+}
+
+model Resource {
+  id          String         @id @default(uuid())
+  name        String
+  type        ResourceType
+  status      ResourceStatus @default(AVAILABLE)
+  quantity    Int            @default(1)
+  maxQuantity Int            @default(100) @map("max_quantity")
+  unitCost    Float          @default(0) @map("unit_cost")
+  allocations ResourceAllocation[]
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  @@index([type])
+  @@index([status])
+  @@map("resources")
+}
+
+model ResourceAllocation {
+  id         String   @id @default(uuid())
+  resourceId String   @map("resource_id")
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  crisisId   String   @map("crisis_id")
+  teamId     String?  @map("team_id")
+  team       Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  quantity   Int
+  allocatedAt DateTime @default(now()) @map("allocated_at")
+
+  @@index([resourceId])
+  @@index([crisisId])
+  @@map("resource_allocations")
+}
+
+// ─── Teams ──────────────────────────────────────────────────
+
+enum TeamStatus {
+  STANDBY
+  DEPLOYED
+  ON_MISSION
+  RETURNING
+  UNAVAILABLE
+}
+
+model Team {
+  id          String               @id @default(uuid())
+  name        String
+  specialty   String
+  status      TeamStatus           @default(STANDBY)
+  capacity    Int                  @default(5)
+  efficiency  Float                @default(1.0)
+  latitude    Float?
+  longitude   Float?
+  allocations ResourceAllocation[]
+  decisions   Decision[]
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("teams")
+}
+
+// ─── Objectives ─────────────────────────────────────────────
+
+enum ObjectiveStatus {
+  PENDING
+  IN_PROGRESS
+  ACHIEVED
+  FAILED
+  CANCELLED
+}
+
+model Objective {
+  id          String          @id @default(uuid())
+  crisisId    String          @map("crisis_id")
+  crisis      Crisis          @relation(fields: [crisisId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  status      ObjectiveStatus @default(PENDING)
+  priority    Int             @default(1)
+  targetValue Float           @default(100) @map("target_value")
+  currentValue Float          @default(0) @map("current_value")
+  deadline    DateTime?
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@index([crisisId])
+  @@index([status])
+  @@map("objectives")
+}
+
+// ─── Decisions ──────────────────────────────────────────────
+
+enum DecisionType {
+  ALLOCATE_RESOURCE
+  DEPLOY_TEAM
+  ESCALATE
+  CONTAIN
+  EVACUATE
+  COMMUNICATE
+  NEGOTIATE
+  INVESTIGATE
+  CUSTOM
+}
+
+enum DecisionOutcome {
+  PENDING
+  SUCCESS
+  PARTIAL
+  FAILURE
+}
+
+model Decision {
+  id            String          @id @default(uuid())
+  crisisId      String          @map("crisis_id")
+  incidentId    String?         @map("incident_id")
+  incident      Incident?       @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  userId        String          @map("user_id")
+  user          User            @relation(fields: [userId], references: [id])
+  teamId        String?         @map("team_id")
+  team          Team?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  type          DecisionType
+  title         String
+  description   String
+  outcome       DecisionOutcome @default(PENDING)
+  costImpact    Float           @default(0) @map("cost_impact")
+  timeImpact    Int             @default(0) @map("time_impact")
+  resourceImpact Float          @default(0) @map("resource_impact")
+  performanceImpact Float       @default(0) @map("performance_impact")
+  decidedAt     DateTime        @default(now()) @map("decided_at")
+  resolvedAt    DateTime?       @map("resolved_at")
+
+  @@index([crisisId])
+  @@index([userId])
+  @@index([outcome])
+  @@map("decisions")
+}
+
+// ─── Simulation ─────────────────────────────────────────────
+
+enum SimulationStatus {
+  IDLE
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+}
+
+model Simulation {
+  id              String           @id @default(uuid())
+  crisisId        String           @map("crisis_id")
+  crisis          Crisis           @relation(fields: [crisisId], references: [id], onDelete: Cascade)
+  userId          String           @map("user_id")
+  user            User             @relation(fields: [userId], references: [id])
+  status          SimulationStatus @default(IDLE)
+  tickCount       Int              @default(0) @map("tick_count")
+  eventProbability Float           @default(0.15) @map("event_probability")
+  startedAt       DateTime?        @map("started_at")
+  completedAt     DateTime?        @map("completed_at")
+  snapshots       SimulationSnapshot[]
+  replays         Replay[]
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  @@index([crisisId])
+  @@index([status])
+  @@map("simulations")
+}
+
+model SimulationSnapshot {
+  id           String     @id @default(uuid())
+  simulationId String     @map("simulation_id")
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  tickNumber   Int        @map("tick_number")
+  state        Json
+  capturedAt   DateTime   @default(now()) @map("captured_at")
+
+  @@index([simulationId])
+  @@index([tickNumber])
+  @@map("simulation_snapshots")
+}
+
+// ─── Scoring ────────────────────────────────────────────────
+
+model Score {
+  id              String   @id @default(uuid())
+  crisisId        String   @map("crisis_id")
+  crisis          Crisis   @relation(fields: [crisisId], references: [id], onDelete: Cascade)
+  efficiencyScore Float    @default(0) @map("efficiency_score")
+  costScore       Float    @default(0) @map("cost_score")
+  speedScore      Float    @default(0) @map("speed_score")
+  overallScore    Float    @default(0) @map("overall_score")
+  totalCost       Float    @default(0) @map("total_cost")
+  totalTime       Int      @default(0) @map("total_time")
+  decisionsCount  Int      @default(0) @map("decisions_count")
+  calculatedAt    DateTime @default(now()) @map("calculated_at")
+
+  @@index([crisisId])
+  @@map("scores")
+}
+
+// ─── Journal ────────────────────────────────────────────────
+
+enum JournalEntryType {
+  ACTION
+  EVENT
+  DECISION
+  SYSTEM
+  ALERT
+}
+
+model JournalEntry {
+  id        String         @id @default(uuid())
+  crisisId  String         @map("crisis_id")
+  crisis    Crisis         @relation(fields: [crisisId], references: [id], onDelete: Cascade)
+  userId    String?        @map("user_id")
+  user      User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type      JournalEntryType
+  message   String
+  metadata  Json           @default("{}")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  @@index([crisisId])
+  @@index([type])
+  @@index([createdAt])
+  @@map("journal_entries")
+}
+
+// ─── Replay ─────────────────────────────────────────────────
+
+enum ReplayStatus {
+  PENDING
+  PLAYING
+  PAUSED
+  COMPLETED
+}
+
+model Replay {
+  id           String       @id @default(uuid())
+  simulationId String       @map("simulation_id")
+  simulation   Simulation   @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String       @map("user_id")
+  user         User         @relation(fields: [userId], references: [id])
+  status       ReplayStatus @default(PENDING)
+  currentTick  Int          @default(0) @map("current_tick")
+  startedAt    DateTime?    @map("started_at")
+  completedAt  DateTime?    @map("completed_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@index([simulationId])
+  @@map("replays")
+}
