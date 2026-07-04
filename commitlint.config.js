@@ -40,6 +40,7 @@ export default {
         'infra',
         'docker',
         'ci',
+        'test',
       ],
     ],
     'subject-case': [2, 'always', 'lower-case'],
