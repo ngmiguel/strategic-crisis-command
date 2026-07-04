@@ -12,6 +12,24 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
+    "test:ci": "jest --coverage --runInBand --passWithNoTests",
+    "test:all": "jest --runInBand",
+    "test:list": "node scripts/list-tests.mjs",
+    "test:shared": "jest --testPathPattern=src/shared --runInBand",
+    "test:identity": "jest --testPathPattern=src/modules/identity --runInBand",
+    "test:crisis": "jest --testPathPattern=src/modules/crisis --runInBand",
+    "test:incident": "jest --testPathPattern=src/modules/incident --runInBand",
+    "test:event": "jest --testPathPattern=src/modules/event --runInBand",
+    "test:resource": "jest --testPathPattern=src/modules/resource --runInBand",
+    "test:team": "jest --testPathPattern=src/modules/team --runInBand",
+    "test:objective": "jest --testPathPattern=src/modules/objective --runInBand",
+    "test:decision": "jest --testPathPattern=src/modules/decision --runInBand",
+    "test:simulation": "jest --testPathPattern=src/modules/simulation --runInBand",
+    "test:scoring": "jest --testPathPattern=src/modules/scoring --runInBand",
+    "test:journal": "jest --testPathPattern=src/modules/journal --runInBand",
+    "test:replay": "jest --testPathPattern=src/modules/replay --runInBand",
+    "test:websocket": "jest --testPathPattern=src/modules/websocket --runInBand",
+    "test:health": "jest --testPathPattern=src/modules/health --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -83,7 +101,8 @@
     "testEnvironment": "node",
     "moduleNameMapper": {
       "^@shared/(.*)$": "<rootDir>/shared/$1",
-      "^@modules/(.*)$": "<rootDir>/modules/$1"
+      "^@modules/(.*)$": "<rootDir>/modules/$1",
+      "^@test/(.*)$": "<rootDir>/test/$1"
     }
   }
 }
