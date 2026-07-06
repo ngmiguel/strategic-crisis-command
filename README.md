@@ -36,6 +36,7 @@ Chaque décision impacte les **coûts**, **ressources**, **temps** et **performa
 | Couche | Technologies |
 |--------|-------------|
 | **Backend** | NestJS, TypeScript, Prisma, PostgreSQL |
+| **Frontend** | Next.js 14, React Three Fiber, Framer Motion, TanStack Query |
 | **Temps réel** | WebSockets (Socket.IO) |
 | **Cache & Queue** | Redis, BullMQ |
 | **Patterns** | DDD, CQRS, Clean Architecture, Event-Driven |
@@ -83,12 +84,22 @@ npm run dev:api
 L'API est disponible sur `http://localhost:3001`  
 Documentation Swagger : `http://localhost:3001/api/docs`
 
+### Frontend
+
+```bash
+cp apps/web/.env.example apps/web/.env.local
+npm run dev:web
+```
+
+Interface web : `http://localhost:3000`
+
 ## Structure du Projet
 
 ```
 strategic-crisis-command/
 ├── apps/
-│   └── api/                    # Backend NestJS
+│   ├── api/                    # Backend NestJS
+│   └── web/                    # Frontend Next.js (3D Command Center)
 │       ├── prisma/             # Schéma et migrations
 │       └── src/
 │           ├── shared/         # Kernel domain partagé

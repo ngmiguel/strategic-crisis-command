@@ -8,8 +8,11 @@
   ],
   "scripts": {
     "dev:api": "npm run dev --workspace=@scop/api",
+    "dev:web": "npm run dev --workspace=@scop/web",
     "build:api": "npm run build --workspace=@scop/api",
+    "build:web": "npm run build --workspace=@scop/web",
     "start:api": "npm run start:prod --workspace=@scop/api",
+    "start:web": "npm run start --workspace=@scop/web",
     "test:api": "npm run test:all --workspace=@scop/api",
     "test:api:ci": "npm run test:ci --workspace=@scop/api",
     "test:api:list": "npm run test:list --workspace=@scop/api",
