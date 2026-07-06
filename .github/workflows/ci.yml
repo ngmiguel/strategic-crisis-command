@@ -22,6 +22,7 @@ jobs:
       - run: npm run db:generate
       - run: npm run lint
       - run: npm run build:api
+      - run: npm run build:web
 
   module-tests:
     name: Tests — ${{ matrix.module }}

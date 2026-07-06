@@ -24,6 +24,7 @@ export default {
       [
         'repo',
         'api',
+        'web',
         'identity',
         'crisis',
         'incident',
